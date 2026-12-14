@@ -135,6 +135,13 @@ screen -list
 screen -S voidzerorecorder -X quit
 ```
 
+**Upgrading from an older version?** List sessions and stop any existing recorder session before starting this one, so two recorders do not write to the same playlist:
+
+```bash
+screen -list
+screen -S <old-session-name> -X quit
+```
+
 ### Configuration
 
 Edit `validation/production/audio/recorderd.py`:
@@ -179,7 +186,6 @@ METADATA_IGNORE_MIN = 5        # Ignore title flips < 5s
 | `index.html` | Static HTML player (canonical) | ~680 |
 | `start.sh` | Screen launcher (canonical) | 81 |
 | `TESTING.md` | Testing & validation report | 145 |
-| `DEPLOYMENT.md` | Deployment guide | 204 |
 | `playlist.json` | Segment list (generated at runtime) | - |
 | `track_*.json` | Per-segment metadata sidecars | - |
 
@@ -395,22 +401,19 @@ This directory is the canonical source:
 
 1. Edit files in `validation/production/` (canonical source)
 2. Test via `test_validation/` (Playwright, symlink to canonical index.html)
-3. Deploy from `validation/production/` to server (or use `release/v1.4.0/` package)
+3. Deploy from `validation/production/` to server
 
 ### Deployment
 
-See `validation/production/DEPLOYMENT.md` for complete deployment instructions.
+See `README.md` for complete deployment instructions.
 
-Quick deploy:
+Quick deploy (from repo root):
 ```bash
-# From validation/production directory
-# Upload files via sftp/scp to /var/www/html/voidZeroStream/
+sudo cp validation/production/index.html /var/www/html/voidZeroStream/
+sudo cp validation/production/audio/recorderd.py validation/production/audio/start.sh /var/www/html/voidZeroStream/audio/
 ```
 
-Or from release package:
-```bash
-cp -r release/v1.6.7/* /var/www/html/voidZeroStream/
-```
+Frozen `release/v1.x/` packages are historical, pre-rebrand artifacts and are not deployment sources.
 
 ### Debugging
 

@@ -51,14 +51,15 @@ All 15 planned features complete:
 - screen (for detached session management)
 - Web server (nginx, apache, or Python's http.server)
 
-### Quick Deploy (from release package)
+### Quick Deploy (from canonical source)
 
 ```bash
 # Create deployment directory
 sudo mkdir -p /var/www/html/voidZeroStream/audio/segments
 
-# Copy files from latest release
-cp -r release/v1.6.7/* /var/www/html/voidZeroStream/
+# Copy the canonical frontend and recorder
+sudo cp validation/production/index.html /var/www/html/voidZeroStream/
+sudo cp validation/production/audio/recorderd.py validation/production/audio/start.sh /var/www/html/voidZeroStream/audio/
 
 # Set permissions
 sudo chown -R www-data:www-data /var/www/html/voidZeroStream
@@ -68,6 +69,8 @@ chmod +x /var/www/html/voidZeroStream/audio/*.sh
 cd /var/www/html/voidZeroStream/audio
 ./start.sh
 ```
+
+Frozen `release/v1.x/` packages are historical, pre-rebrand artifacts and are not deployment sources.
 
 ### Access the Web Player
 
@@ -136,6 +139,13 @@ screen -r voidzerorecorder
 
 # Stop the recorder
 screen -S voidzerorecorder -X quit
+```
+
+**Upgrading from an older version?** List sessions and stop any existing recorder session before starting this one, so two recorders do not write to the same playlist:
+
+```bash
+screen -list
+screen -S <old-session-name> -X quit
 ```
 
 ## Project Structure

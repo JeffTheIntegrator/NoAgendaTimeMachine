@@ -1,11 +1,11 @@
 #!/bin/bash
-# No Agenda Time Machine - Screen Launcher
+# VoidZero Community Radio DVR - Screen Launcher
 # Starts the recorder in a detached screen session
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SESSION_NAME="noagendarecorder"
+SESSION_NAME="voidzerorecorder"
 PYTHON_SCRIPT="$SCRIPT_DIR/recorderd.py"
 
 # Colors for output
@@ -48,7 +48,7 @@ if screen -list | grep -q "$SESSION_NAME"; then
 fi
 
 # Start the recorder in a detached screen session
-log_info "Starting No Agenda Time Machine recorder..."
+log_info "Starting VoidZero Community Radio DVR recorder..."
 log_info "Session: $SESSION_NAME"
 log_info "Script: $PYTHON_SCRIPT"
 

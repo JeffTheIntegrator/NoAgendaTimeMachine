@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-No Agenda Time Machine - Production Recorder
+VoidZero Community Radio DVR - Production Recorder
 
-Captures the No Agenda ICY stream, splits it into MP3 segments based on
+Captures the Void Zero Community Radio ICY stream, splits it into MP3 segments based on
 metadata changes, and generates playlist.json for the static web player.
 
-Run as: python3 noAgendaTimeMachine.py
-Or in screen: screen -S natm python3 noAgendaTimeMachine.py
+Run as: python3 recorderd.py
+Or in screen: screen -S voidzerorecorder python3 recorderd.py
 """
 
 import os
@@ -22,11 +22,11 @@ import requests
 # Configuration
 # ---------------------------------------------------------------------------
 # Production deployment paths (adjust as needed for your environment)
-# For production: script runs from /var/www/html/noAgendaTimeMachine/audio/
+# For production: script runs from /var/www/html/voidZeroStream/audio/
 # For development: adjust to your local directory
 if os.path.exists("/var/www/html"):
     # Production environment
-    WEB_DIR = "/var/www/html/noAgendaTimeMachine"
+    WEB_DIR = "/var/www/html/voidZeroStream"
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     if BASE_DIR.endswith("/audio"):
         # Script is in audio/ subdirectory
@@ -42,7 +42,7 @@ else:
     SEGMENTS_DIR = os.path.join(WEB_DIR, "segments")
     PLAYLIST_FILE = os.path.join(WEB_DIR, "playlist.json")
 
-STREAM_URL = "https://listen.noagendastream.com/noagenda?type=.mp3"
+STREAM_URL = "https://listen.voidzero.stream/radio?type=.mp3"
 
 # Retention
 MAX_AGE = 7 * 24 * 3600  # 7 days in seconds
@@ -68,7 +68,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
 )
-log = logging.getLogger("natm")
+log = logging.getLogger("vzcr")
 logging.getLogger("urllib3").setLevel(logging.WARNING)
 
 # ---------------------------------------------------------------------------
@@ -219,13 +219,13 @@ def read_exact(raw, size):
 
 def record_stream():
     """Main recording loop - connect to stream, capture audio, generate playlist."""
-    log.info("natm starting dir=%s stream=%s max_age_h=%.1f",
+    log.info("vzcr starting dir=%s stream=%s max_age_h=%.1f",
              WEB_DIR, STREAM_URL, MAX_AGE/3600)
 
     headers = {"Icy-MetaData": "1"}
     consecutive_failures = 0
 
-    current_title = "No Agenda Stream"
+    current_title = "VoidZero Community Radio"
     current_start = None
     current_filepath = None
     current_file = None

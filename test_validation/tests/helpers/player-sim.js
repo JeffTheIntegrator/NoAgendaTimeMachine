@@ -1,17 +1,17 @@
 /**
- * Minimal test helper for NoAgendaTimeMachine.
+ * Minimal test helper for VoidZero Community Radio DVR.
  * Uses page.evaluate() to read/mutate app state and collect console logs.
  * Does NOT try to shadow Audio element properties (browsers block this).
  */
 function setupConsoleCapture(page) {
     return page.evaluate(() => {
-        window.__natmLogs = [];
+        window.__vzcrLogs = [];
         const orig = {};
         ['info', 'warn', 'error', 'debug'].forEach(m => {
             orig[m] = console[m];
             console[m] = function(...args) {
                 const text = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
-                window.__natmLogs.push({ method: m, text, time: Date.now() });
+                window.__vzcrLogs.push({ method: m, text, time: Date.now() });
                 orig[m].apply(console, args);
             };
         });
@@ -19,17 +19,17 @@ function setupConsoleCapture(page) {
 }
 
 function getLogs(page) {
-    return page.evaluate(() => (window.__natmLogs || []).map(l => l.text));
+    return page.evaluate(() => (window.__vzcrLogs || []).map(l => l.text));
 }
 
 function clearLogs(page) {
-    return page.evaluate(() => { window.__natmLogs = []; });
+    return page.evaluate(() => { window.__vzcrLogs = []; });
 }
 
 function getLogsMatching(page, pattern) {
     return page.evaluate((pat) => {
         const regex = new RegExp(pat);
-        return (window.__natmLogs || []).filter(l => regex.test(l.text)).map(l => l.text);
+        return (window.__vzcrLogs || []).filter(l => regex.test(l.text)).map(l => l.text);
     }, pattern);
 }
 
@@ -95,7 +95,7 @@ function setAppState(page, state) {
 
 // Raw log entries (with method and timestamp)
 function getLogEntries(page) {
-    return page.evaluate(() => (window.__natmLogs || []).map(l => ({
+    return page.evaluate(() => (window.__vzcrLogs || []).map(l => ({
         method: l.method,
         text: l.text,
         time: l.time

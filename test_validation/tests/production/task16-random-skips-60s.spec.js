@@ -6,7 +6,7 @@
  *
  * This replaces the manual validation task from TODO.md.
  *
- * Run: NATM_BASE_URL=https://alertcraft.com/noAgendaTimeMachine npx playwright test --project=production production/task16
+ * Run: VZ_BASE_URL=https://alertcraft.com/voidZeroStream npx playwright test --project=production production/task16
  */
 
 const { test, expect } = require('@playwright/test');

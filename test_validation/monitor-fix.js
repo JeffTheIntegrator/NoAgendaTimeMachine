@@ -3,7 +3,7 @@
 // playlist.json + audio/segments/* requests to alertcraft.com.
 const { chromium } = require('@playwright/test');
 
-const PROD = 'https://alertcraft.com/noAgendaTimeMachine';
+const PROD = 'https://alertcraft.com/voidZeroStream';
 const DURATION_S = parseInt(process.argv[2] || '150', 10);
 
 (async () => {
@@ -84,7 +84,7 @@ const DURATION_S = parseInt(process.argv[2] || '150', 10);
     for (const e of events) {
         if (key.some(k => e.text.includes(k))) {
             const rel = ((e.t - t0) / 1000).toFixed(1);
-            console.log(`${rel.padStart(6)}s [${e.m}] ${e.text.replace('[NATM] ', '').slice(0, 130)}`);
+            console.log(`${rel.padStart(6)}s [${e.m}] ${e.text.replace('[VZCR] ', '').slice(0, 130)}`);
             if (e.text.includes('HANDLE_ENDED')) endedEvents++;
             count++;
             if (count > 80) { console.log('... (truncated)'); break; }

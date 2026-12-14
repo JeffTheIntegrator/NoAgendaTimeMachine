@@ -1,6 +1,6 @@
 const { defineConfig } = require('@playwright/test');
 
-const BASE_URL = (process.env.NATM_BASE_URL || 'http://localhost:8081').replace(/\/?$/, '/');
+const BASE_URL = (process.env.VZ_BASE_URL || 'http://localhost:8081').replace(/\/?$/, '/');
 
 module.exports = defineConfig({
     testDir: './tests',

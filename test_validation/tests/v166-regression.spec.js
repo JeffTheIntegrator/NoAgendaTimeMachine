@@ -121,7 +121,7 @@ test.describe('v1.6.6 Regression: playlist shrink & seamless live edge', () => {
         await page.route('**/playlist.json*', route => route.fulfill({ json: grown }));
 
         await page.waitForFunction(() => {
-            const logs = window.__natmLogs || [];
+            const logs = window.__vzcrLogs || [];
             return logs.some(l => l.text.includes('Auto-resuming at new live edge after playlist growth'));
         }, null, { timeout: 20000 });
 
@@ -287,7 +287,7 @@ test.describe('v1.6.6 Regression: playlist shrink & seamless live edge', () => {
 
         // Wait for the stall wait log
         await page.waitForFunction(() => {
-            const logs = window.__natmLogs || [];
+            const logs = window.__vzcrLogs || [];
             return logs.some(l => l.text.includes('LIVE_RELOAD_WAIT'));
         }, null, { timeout: 8000 });
 

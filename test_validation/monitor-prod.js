@@ -2,7 +2,7 @@
 // Captures console log timeline and MP3 network request sizes/timing.
 const { chromium } = require('@playwright/test');
 
-const BASE = 'https://alertcraft.com/noAgendaTimeMachine';
+const BASE = 'https://alertcraft.com/voidZeroStream';
 const DURATION_S = parseInt(process.argv[2] || '180', 10);
 
 (async () => {
@@ -90,7 +90,7 @@ const DURATION_S = parseInt(process.argv[2] || '180', 10);
     for (const e of events) {
         if (key.some(k => e.text.includes(k))) {
             const rel = ((e.t - t0) / 1000).toFixed(1);
-            const short = e.text.replace('[NATM] ', '').slice(0, 150);
+            const short = e.text.replace('[VZCR] ', '').slice(0, 150);
             console.log(`${rel.padStart(6)}s [${e.m}] ${short}`);
         }
     }

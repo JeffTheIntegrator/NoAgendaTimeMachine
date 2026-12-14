@@ -5,7 +5,7 @@
  * - Polling guard: playlist.json request cap
  * - Recovery guard: per-player recovery counter cap
  *
- * Run: NATM_BASE_URL=https://alertcraft.com/noAgendaTimeMachine npx playwright test --project=production production/task17
+ * Run: VZ_BASE_URL=https://alertcraft.com/voidZeroStream npx playwright test --project=production production/task17
  */
 
 const { test, expect } = require('@playwright/test');

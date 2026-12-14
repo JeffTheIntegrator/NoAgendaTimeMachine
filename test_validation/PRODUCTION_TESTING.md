@@ -1,6 +1,6 @@
 # Production Testing Runbook
 
-How to validate the NoAgendaTimeMachine deployment at `https://alertcraft.com/noAgendaTimeMachine/`.
+How to validate the VoidZero Community Radio DVR deployment at `https://alertcraft.com/voidZeroStream/`.
 
 ## Prerequisites
 
@@ -11,43 +11,43 @@ How to validate the NoAgendaTimeMachine deployment at `https://alertcraft.com/no
 ## Quick Start
 
 ```bash
-cd /home/jeff/ClaudeCode/noAgendaTimeMachine/test_validation
+cd test_validation
 
 # Local regression (unchanged — runs against localhost:8081)
 python3 -m http.server 8081 &
 npx playwright test --project=local
 
 # Production validation (all tests)
-NATM_BASE_URL=https://alertcraft.com/noAgendaTimeMachine \
+VZ_BASE_URL=https://alertcraft.com/voidZeroStream \
   npx playwright test --project=production
 
 # Production smoke only (~1-2 min)
-NATM_BASE_URL=https://alertcraft.com/noAgendaTimeMachine \
+VZ_BASE_URL=https://alertcraft.com/voidZeroStream \
   npx playwright test --project=production production/smoke
 
 # Individual task tests
-NATM_BASE_URL=https://alertcraft.com/noAgendaTimeMachine \
+VZ_BASE_URL=https://alertcraft.com/voidZeroStream \
   npx playwright test --project=production production/task15
 
-NATM_BASE_URL=https://alertcraft.com/noAgendaTimeMachine \
+VZ_BASE_URL=https://alertcraft.com/voidZeroStream \
   npx playwright test --project=production production/task16
 
-NATM_BASE_URL=https://alertcraft.com/noAgendaTimeMachine \
+VZ_BASE_URL=https://alertcraft.com/voidZeroStream \
   npx playwright test --project=production production/task17
 ```
 
 ## How URL Configuration Works
 
-- Environment variable `NATM_BASE_URL` sets the target. Default: `http://localhost:8081`
+- Environment variable `VZ_BASE_URL` sets the target. Default: `http://localhost:8081`
 - All test specs use relative `page.goto('index.html')` — Playwright prepends `baseURL`
-- No leading slash on the relative path, so subdirectory deployments like `https://alertcraft.com/noAgendaTimeMachine` resolve correctly
+- No leading slash on the relative path, so subdirectory deployments like `https://alertcraft.com/voidZeroStream` resolve correctly
 
 ## Two Projects
 
 | Project | Command | Tests | Retries | Workers |
 |---------|---------|-------|---------|---------|
 | `local` | `npx playwright test --project=local` | ~103 (all except production/) | 1 | default |
-| `production` | `NATM_BASE_URL=... npx playwright test --project=production` | ~79 | 0 | 1 |
+| `production` | `VZ_BASE_URL=... npx playwright test --project=production` | ~79 | 0 | 1 |
 
 ## Production Test Inventory
 
@@ -110,7 +110,7 @@ Tasks 15–17 produce structured failure reports on assertion failure:
 
 - **Sample series**: per-sample timeline showing index, currentTime, delta, paused state, playbackIntent, liveReloadCount. Look for large time jumps, paused stretches, or intent=false.
 - **Suspicious logs**: log entries matching known regression patterns, with method and full text.
-- **Unexpected warns**: `[NATM]` console.warn entries that don't match known benign patterns — these may indicate new regressions.
+- **Unexpected warns**: `[VZCR]` console.warn entries that don't match known benign patterns — these may indicate new regressions.
 - **Guards** (task17 only): MP3 request count (Bug 4), playlist poll count (adaptive polling health), recovery counts (per-player error handling).
 
 ## Run Timing

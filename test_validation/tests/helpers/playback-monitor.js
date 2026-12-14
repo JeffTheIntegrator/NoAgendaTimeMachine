@@ -3,7 +3,7 @@
  * Drives tasks 15 (live-edge soak), 16 (random skips), and 17 (extended stress).
  *
  * All functions operate via page.evaluate() against the app's window.__state
- * and window.__natmLogs debug hooks.
+ * and window.__vzcrLogs debug hooks.
  */
 
 // ── Tuning constants ──────────────────────────────────────────────
@@ -118,7 +118,7 @@ function collectAnomalies(entries) {
         if (matched) continue;
 
         // Unexpected warns: console.warn that aren't benign
-        if (entry.method === 'warn' && text.includes('[NATM]')) {
+        if (entry.method === 'warn' && text.includes('[VZCR]')) {
             let benign = false;
             for (const pat of BENIGN_PATTERNS) {
                 if (pat.test(text)) {

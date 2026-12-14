@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-VoidZero Community Radio DVR - Production Recorder
+VoidZero.Stream PVR - Production Recorder
 
 Captures the Void Zero Community Radio ICY stream, splits it into MP3 segments based on
 metadata changes, and generates playlist.json for the static web player.

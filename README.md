@@ -1,4 +1,4 @@
-# VoidZero Community Radio DVR
+# VoidZero.Stream PVR
 
 A Python-based DVR for the Void Zero Community Radio stream with time-shifted web playback.
 
@@ -8,7 +8,7 @@ A Python-based DVR for the Void Zero Community Radio stream with time-shifted we
 
 ## Overview
 
-**VoidZero Community Radio DVR** is a 24/7 DVR for [Void Zero Community Radio](https://voidzero.stream/). Like a DVR for radio, it continuously records the live stream and lets you rewind and listen to any point in the last 7 days through a clean web interface.
+**VoidZero.Stream PVR** is a 24/7 DVR for [Void Zero Community Radio](https://voidzero.stream/). Like a DVR for radio, it continuously records the live stream and lets you rewind and listen to any point in the last 7 days through a clean web interface.
 
 **Key Concept**: Time-shifted playback - jump back to hear what you missed, skip past commercials, or replay your favorite segments.
 
@@ -24,7 +24,7 @@ All 15 planned features complete:
 | 4 | Prevent page zoom | Mobile-friendly, no zoom on double-tap |
 | 5 | Remove status text | Cleaner UI without "Playing"/"Paused" |
 | 6 | Live button | One-click jump to near-live playback |
-| 7 | Updated branding | "VoidZero Community Radio DVR" heading |
+| 7 | Updated branding | "VoidZero.Stream PVR" heading |
 | 8 | White button text | High-contrast controls (white on gold) |
 | 9 | Equal button sizes | All 64×64px for consistent touch targets |
 | 10 | Larger slider | 28px thumb for mobile touch interaction |

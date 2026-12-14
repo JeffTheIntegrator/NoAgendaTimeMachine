@@ -1,5 +1,5 @@
 #!/bin/bash
-# VoidZero Community Radio DVR - Screen Launcher
+# VoidZero.Stream PVR - Screen Launcher
 # Starts the recorder in a detached screen session
 
 set -e
@@ -48,7 +48,7 @@ if screen -list | grep -q "$SESSION_NAME"; then
 fi
 
 # Start the recorder in a detached screen session
-log_info "Starting VoidZero Community Radio DVR recorder..."
+log_info "Starting VoidZero.Stream PVR recorder..."
 log_info "Session: $SESSION_NAME"
 log_info "Script: $PYTHON_SCRIPT"
 

@@ -1,5 +1,7 @@
 # VoidZero Community Radio DVR Rebrand — Implementation Plan
 
+> **Post-execution note:** the final product name was changed to **VoidZero.Stream PVR** to match the deployed site (see the spec amendment). The task text below records the plan as executed; the station name remains Void Zero Community Radio.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Rebrand the repo's active source, tests, and docs from the ended No Agenda stream to Void Zero Community Radio, with the recorder pointed at `listen.voidzero.stream`.

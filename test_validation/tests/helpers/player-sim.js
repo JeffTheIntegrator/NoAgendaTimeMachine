@@ -1,5 +1,5 @@
 /**
- * Minimal test helper for VoidZero Community Radio DVR.
+ * Minimal test helper for VoidZero.Stream PVR.
  * Uses page.evaluate() to read/mutate app state and collect console logs.
  * Does NOT try to shadow Audio element properties (browsers block this).
  */

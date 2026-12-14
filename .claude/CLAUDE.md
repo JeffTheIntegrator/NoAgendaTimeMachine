@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-VoidZero Community Radio DVR is a Python-based DVR for the Void Zero Community Radio stream. It continuously records an ICY audio stream, splits it into MP3 segments based on metadata changes (StreamTitle), and provides a static HTML player for time-shifted playback.
+VoidZero.Stream PVR is a Python-based DVR for the Void Zero Community Radio stream. It continuously records an ICY audio stream, splits it into MP3 segments based on metadata changes (StreamTitle), and provides a static HTML player for time-shifted playback.
 
 **Architecture:**
 - **Python recorder** (`recorderd.py`): Captures stream, writes MP3 segments with JSON metadata sidecars, updates `playlist.json`
@@ -441,7 +441,7 @@ screen -r voidzerorecorder
 # Test HTML player (requires HTTP server)
 cd test_validation
 python3 -m http.server 8081 &
-curl http://localhost:8081/index.html | grep "VoidZero Community Radio DVR"
+curl http://localhost:8081/index.html | grep "VoidZero.Stream PVR"
 
 # Run Playwright tests
 npx playwright test --reporter=list

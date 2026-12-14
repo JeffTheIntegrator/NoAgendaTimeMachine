@@ -1,6 +1,6 @@
 /**
  * Production smoke test — deployment health check.
- * Validates that the deployed VoidZero Community Radio DVR at VZ_BASE_URL is alive,
+ * Validates that the deployed VoidZero.Stream PVR at VZ_BASE_URL is alive,
  * serving a live playlist, and functional at a basic level.
  *
  * Run: VZ_BASE_URL=https://alertcraft.com/voidZeroStream npx playwright test --project=production production/smoke
@@ -15,7 +15,7 @@ test.describe('Production Smoke Tests', () => {
     test('1. Page loads, overlay click works, segments appear', async ({ page }) => {
         test.setTimeout(60000);
         await page.goto('index.html');
-        await expect(page).toHaveTitle('VoidZero Community Radio DVR');
+        await expect(page).toHaveTitle('VoidZero.Stream PVR');
 
         // Click overlay to start (it may already have class "hidden" from a
         // previous session — only click if it's actually displayed)
@@ -133,7 +133,7 @@ test.describe('Production Smoke Tests', () => {
         await page.locator('#hamburger-btn').click();
 
         // Page should still be functional
-        await expect(page).toHaveTitle('VoidZero Community Radio DVR');
+        await expect(page).toHaveTitle('VoidZero.Stream PVR');
         expect(pageErrors).toEqual([]);
     });
 

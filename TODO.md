@@ -1,6 +1,6 @@
-# VoidZero Community Radio DVR - TODO
+# VoidZero.Stream PVR - TODO
 
-This file tracks feature requests and UI improvements for the VoidZero Community Radio DVR project.
+This file tracks feature requests and UI improvements for the VoidZero.Stream PVR project.
 
 ---
 

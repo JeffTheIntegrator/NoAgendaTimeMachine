@@ -1,8 +1,8 @@
 # Production Testing Runbook
 
-How to validate the VoidZero Community Radio DVR deployment at `https://alertcraft.com/voidZeroStream/`.
+How to validate the VoidZero.Stream PVR deployment at `https://alertcraft.com/voidZeroStream/`.
 
-> **Title note:** the deployed site currently identifies itself as `VoidZero.Stream PVR`, while the production smoke tests expect `VoidZero Community Radio DVR` from this repo. Those title assertions will fail until the site is redeployed with the rebranded `validation/production/index.html`.
+> **Title note:** production smoke tests expect the deployed title `VoidZero.Stream PVR`, which is what `validation/production/index.html` now serves.
 
 ## Prerequisites
 

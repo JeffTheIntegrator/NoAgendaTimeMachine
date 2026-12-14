@@ -42,7 +42,7 @@ test.describe('Playlist Dynamics Tests (v1.6.4)', () => {
 
         // Page should still work
         const title = await page.title();
-        expect(title).toBe('VoidZero Community Radio DVR');
+        expect(title).toBe('VoidZero.Stream PVR');
     });
 
     test('new segment can be pushed to segments array', async ({ page }) => {

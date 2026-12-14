@@ -1,8 +1,10 @@
 # VoidZero Rebrand — Design
 
 **Date:** 2026-12-14
-**Status:** Awaiting approval
+**Status:** Approved and implemented; product name amended 2026-12-14
 **Scope:** In-repo content only; no release package
+
+> **Amendment (2026-12-14):** the product name was changed from "VoidZero Community Radio DVR" to **VoidZero.Stream PVR** to match the deployed site. The station name "Void Zero Community Radio" remains the stream/fallback name.
 
 ## Intent and why
 
@@ -11,7 +13,7 @@ The No Agenda Show ended after co-host John C. Dvorak's death, and the 24/7 stre
 ## Goals
 
 - Recorder records `https://listen.voidzero.stream/radio?type=.mp3`.
-- Product is branded **VoidZero Community Radio DVR** in UI, docs, and tests.
+- Product is branded **VoidZero.Stream PVR** in UI, docs, and tests.
 - No active No Agenda references remain in source, tests, docs, or tracked test data.
 - Player behavior, features, and test coverage are unchanged.
 
@@ -28,12 +30,12 @@ The No Agenda Show ended after co-host John C. Dvorak's death, and the 24/7 stre
 ### Source
 
 - `validation/production/index.html`
-  - `<title>`, overlay `<h2>`, and logo text → "VoidZero Community Radio DVR"
+  - `<title>`, overlay `<h2>`, and logo text → "VoidZero.Stream PVR"
   - Fallback segment titles `'No Agenda Stream'` → `'VoidZero Community Radio'`
   - Init log label, CSS palette comment, and any remaining brand strings updated
   - Keep the displayed version at `v1.6.7` (no release package)
 - `validation/production/audio/recorderd.py`
-  - Docstring/header → VoidZero Community Radio DVR
+  - Docstring/header → VoidZero.Stream PVR
   - `STREAM_URL` → `https://listen.voidzero.stream/radio?type=.mp3`
   - `current_title` → `"VoidZero Community Radio"`
   - `WEB_DIR` fallback → `/var/www/html/voidZeroStream` (fallback only; deployed layout uses the script's own `audio/` directory)
@@ -44,7 +46,7 @@ The No Agenda Show ended after co-host John C. Dvorak's death, and the 24/7 stre
 
 ### Tests and test data
 
-- Title assertions → `'VoidZero Community Radio DVR'` (`smoke-new`, `playlist-dynamics`, `stress`, production `smoke` ×2)
+- Title assertions → `'VoidZero.Stream PVR'` (`smoke-new`, `playlist-dynamics`, `stress`, production `smoke` ×2)
 - `playwright.config.js`: env var `NATM_BASE_URL` → `VZ_BASE_URL` (no backward-compat alias; old name is a No Agenda reference)
 - Production specs, `PRODUCTION_TESTING.md`, `monitor-prod.js`, `monitor-fix.js`: deployment URL → `https://alertcraft.com/voidZeroStream`
 - Tracked `test_validation/audio/playlist.json`: the one title containing "The No Agenda Stream" → "VoidZero Community Radio" (no test asserts fixture titles)

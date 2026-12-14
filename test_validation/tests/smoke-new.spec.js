@@ -22,7 +22,7 @@ test.describe('Smoke test for new test infra', () => {
         await page.waitForTimeout(500);
 
         const title = await page.title();
-        expect(title).toBe('VoidZero Community Radio DVR');
+        expect(title).toBe('VoidZero.Stream PVR');
     });
 
     test('all skip buttons trigger PLAY_SEGMENT', async ({ page }) => {

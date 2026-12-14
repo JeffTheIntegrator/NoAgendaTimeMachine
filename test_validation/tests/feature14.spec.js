@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Feature #14: Hamburger Segment List', () => {
     test.beforeEach(async ({ page }) => {
-        await page.goto('http://localhost:8081');
+        await page.goto('index.html');
         // Dismiss overlay
         await page.click('.overlay');
         // Wait for segments to load

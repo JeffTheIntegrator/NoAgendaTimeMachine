@@ -484,7 +484,7 @@
             </button>
         </div>
         <div class="version-info" style="text-align: center; margin-top: 16px; font-size: 12px; color: var(--text-muted);">
-            v1.6.2
+            v1.6.7
         </div>
     </div>
 
@@ -507,7 +507,15 @@
         let playbackIntent = false;  // Track user's play intent (independent of actual player state)
         let liveReloadCount = 0;    // Track consecutive live edge reload attempts
         const MAX_LIVE_RELOADS = 3; // Maximum consecutive reloads before fallback
-        let liveBufferRetryCount = 0; // M8: Counter for recursive handleEnded buffer retries
+        // v1.6.6: Set when handleEnded() hits END_OF_PLAYLIST while the user still
+        // wants playback. Cleared when the user interacts or auto-resume fires.
+        let awaitingNewSegment = false;
+        // v1.6.6: Test instrumentation — records the last playSegment() invocation
+        // so Playwright tests can assert the exact offset used for live reloads.
+        let lastPlaySegmentArgs = null;
+        // v1.6.6: Test instrumentation — the final seek target applied by
+        // playSegment() (seek-in-place or metadata-load path).
+        let lastSeekTarget = null;
 
         // M9: Derive playing state from the active player instead of tracking separately
         const isPlaying = () => {
@@ -530,6 +538,33 @@
         recoveryCounts.set(playerB, 0);
         const MAX_RECOVERY_ATTEMPTS = 3;  // Max consecutive recovery attempts per player
 
+        // Test helpers: expose internal state for Playwright tests.
+        // let/const at script top-level are not window properties, so we
+        // provide getters+setters that read/write the closure-captured bindings.
+        window.__state = {
+            get segments() { return segments; },
+            set segments(v) { segments = v; },
+            get currentIndex() { return currentIndex; },
+            set currentIndex(v) { currentIndex = v; },
+            get currentTime() { return currentTime; },
+            set currentTime(v) { currentTime = v; },
+            get playbackIntent() { return playbackIntent; },
+            set playbackIntent(v) { playbackIntent = v; },
+            get liveReloadCount() { return liveReloadCount; },
+            set liveReloadCount(v) { liveReloadCount = v; },
+            get awaitingNewSegment() { return awaitingNewSegment; },
+            set awaitingNewSegment(v) { awaitingNewSegment = v; },
+            get lastPlaySegmentArgs() { return lastPlaySegmentArgs; },
+            get lastSeekTarget() { return lastSeekTarget; },
+            set lastSeekTarget(v) { lastSeekTarget = v; },
+            get recoveryCounts() { return recoveryCounts; },
+            get MAX_LIVE_RELOADS() { return MAX_LIVE_RELOADS; },
+            get MAX_RECOVERY_ATTEMPTS() { return MAX_RECOVERY_ATTEMPTS; },
+            get usePlayerA() { return usePlayerA; },
+            get playerA() { return playerA; },
+            get playerB() { return playerB; },
+        };
+
         const getActive = () => usePlayerA ? playerA : playerB;
         const getNext = () => usePlayerA ? playerB : playerA;
 
@@ -548,7 +583,8 @@
             recoveryCounts.set(player, count + 1);
             setStatus('Recovering playback...', 'recovering');
             log.i(playerName, 'Recovery attempt', { attempt: count + 1, max: MAX_RECOVERY_ATTEMPTS });
-            setTimeout(() => playSegment(index, Math.max(0, offset), true), 2000);
+            const atLiveEdge = index === segments.length - 1 && !segments[index]?.final;
+            setTimeout(() => playSegment(index, Math.max(0, offset), true, atLiveEdge), 2000);
             return true;
         }
 
@@ -827,9 +863,61 @@
                 consecutivePlaylistFailures = 0;
                 setStatus('');  // Clear any error status
                 const prevCount = segments.length;
+                const prevSegUrl = segments[currentIndex]?.url || null;
+                const activeSrcPath = (() => {
+                    const active = getActive();
+                    if (!active.src) return null;
+                    try { return new URL(active.src, window.location.href).pathname; }
+                    catch { return null; }
+                })();
                 segments = data.segments || [];
                 log.i('Playlist updated:', prevCount, '->', segments.length, 'segments');
                 log.network('FETCH_SUCCESS', url, resp.status);
+
+                // v1.6.6: Rebase currentIndex when the playlist shifts. The recorder
+                // removes expired (7-day-old) segments on each playlist write, so the
+                // list shrinks and every index moves down by one. Without rebasing,
+                // currentIndex goes out of range and handleEnded() misreads the
+                // playing segment as "not last / not live" → END_OF_PLAYLIST → the
+                // stream stops permanently (TestResult0026/0027/xx28).
+                if (segments.length > 0 && prevCount > 0) {
+                    let newIndex = -1;
+                    if (prevSegUrl) {
+                        newIndex = segments.findIndex(s => s.url === prevSegUrl);
+                    }
+                    if (newIndex < 0 && activeSrcPath) {
+                        newIndex = segments.findIndex(s => {
+                            try {
+                                return new URL(s.url, window.location.href).pathname === activeSrcPath;
+                            } catch {
+                                return false;
+                            }
+                        });
+                    }
+                    if (newIndex < 0) {
+                        // Segment disappeared (retention) — best match by time
+                        newIndex = segIndexForTime(currentTime);
+                    }
+                    if (newIndex >= 0 && newIndex < segments.length && newIndex !== currentIndex) {
+                        log.i('Playlist reindexed:', currentIndex, '->', newIndex, 'total:', segments.length);
+                        currentIndex = newIndex;
+                    }
+                }
+
+                // v1.6.6: auto-resume when a new segment appears after END_OF_PLAYLIST.
+                // The recorder marks the last segment final=true on restart, causing
+                // handleEnded to stop playback. When a new live segment arrives, resume.
+                // Driven by awaitingNewSegment (set in handleEnded) because index
+                // arithmetic alone fails when the playlist shifted in between.
+                if (playbackIntent && awaitingNewSegment && segments.length > prevCount && segments.length > 0) {
+                    const lastSeg = segments[segments.length - 1];
+                    const dur = lastSeg.end - lastSeg.start;
+                    const offset = dur >= LIVE_EDGE_OFFSET ? dur - LIVE_EDGE_OFFSET : 0;
+                    log.i('Auto-resuming at new live edge after playlist growth');
+                    awaitingNewSegment = false;
+                    playSegment(segments.length - 1, Math.max(0, offset), true, true);
+                }
+
                 updateTimeline();
                 // Only re-render if playlist actually changed (H2)
                 if (data.generated_at !== lastGeneratedAt) {
@@ -854,7 +942,11 @@
         // ============================================
         // Playback
         // ============================================
-        function playSegment(index, offset, shouldPlay = false) {
+        // v1.6.7: resumeMode distinguishes "continue exactly where playback
+        // ended after a live-edge view exhaustion" (authoritative offset, no
+        // repeat/skip) from "position near the live edge" (entry semantics:
+        // stay LIVE_EDGE_OFFSET behind the freshly-estimated view end).
+        function playSegment(index, offset, shouldPlay = false, liveEdgeMode = false, resumeMode = false) {
             if (index < 0 || index >= segments.length) {
                 log.e('Invalid segment index:', index, 'total:', segments.length);
                 recordError('playback', 'invalid_segment', { index, total: segments.length });
@@ -887,16 +979,44 @@
 
             log.state('PLAY_SEGMENT', { index, offset, url, isLive, title: seg.title, playerName });
             log.i('Play segment:', index, url, 'offset:', offset.toFixed(1), 'title:', seg.title);
+            lastPlaySegmentArgs = { index, offset, shouldPlay, liveEdgeMode, resumeMode };
 
             // Clear any existing event handlers to avoid duplicates
             active.onloadedmetadata = null;
             active.onerror = null;
 
-            // Check if player already has this source loaded (avoid redundant load)
-            // Compare absolute URLs since active.src returns the resolved absolute URL
-            const activeAbsUrl = active.src ? new URL(active.src, window.location.href).href : null;
-            const requestedAbsUrl = new URL(url, window.location.href).href;
-            if (activeAbsUrl === requestedAbsUrl) {
+            // Check if player already has this source loaded (avoid redundant load).
+            // Compare pathnames only — ignore cache-busting query params (e.g. ?t=).
+            //
+            // For live (growing) segments, a seek within the already-loaded source
+            // is only safe when the current view still has playable data ahead.
+            // Browser duration is static for growing files, so once playback has
+            // reached the end of the view a full reload is required to see new data.
+            const activeParsed = active.src ? new URL(active.src, window.location.href) : null;
+            const requestParsed = new URL(url, window.location.href);
+            const sameFile = activeParsed !== null && activeParsed.pathname === requestParsed.pathname;
+
+            const sourceLoaded = active.readyState >= 1 && !active.error;
+            const viewExhausted = active.ended ||
+                (isFinite(active.duration) && active.duration > 0 &&
+                 active.currentTime >= active.duration - 1);
+            let availableEnd = null;
+            if (active.buffered.length > 0) {
+                availableEnd = active.buffered.end(active.buffered.length - 1);
+            } else if (isFinite(active.duration) && active.duration > 0) {
+                availableEnd = active.duration;
+            }
+            const offsetBeyondView = availableEnd !== null && offset > availableEnd + 0.5;
+            // v1.6.4: forward skips into the last 30s of a live view would seek to
+            // near-end, play 0.5s, then hit ended → reload gap. Force a fresh load
+            // instead so the fresh view extends past the target (v1.6.6: the target
+            // itself is the passed offset — no duration-based recompute).
+            const nearLiveEdge = isLive && availableEnd !== null &&
+                offset >= availableEnd - LIVE_EDGE_OFFSET;
+            const canSeekInPlace = sameFile && sourceLoaded &&
+                !(isLive && (viewExhausted || offsetBeyondView)) && !nearLiveEdge;
+
+            if (canSeekInPlace) {
                 log.d(playerName, 'Source already loaded, seeking within current player');
                 // Clear any pending timeout for this player since we're not loading
                 const timeoutRef = active === playerA ? playerATimeout : playerBTimeout;
@@ -909,6 +1029,7 @@
                 const target = (active.duration && isFinite(active.duration))
                     ? Math.min(offset, active.duration - 0.5)
                     : offset;
+                lastSeekTarget = target;
                 if (target >= 0) {
                     active.currentTime = target;
                 }
@@ -930,6 +1051,16 @@
                 updateUI();
                 return;
             }
+            // v1.6.4: clear any pending metadata timeout from a previous load on
+            // this player. Stale timeouts carry old index/offset in their closure
+            // and can abort the current load, jumping to the wrong track.
+            const prevTimeout = active === playerA ? playerATimeout : playerBTimeout;
+            if (prevTimeout) {
+                clearTimeout(prevTimeout);
+                if (active === playerA) playerATimeout = null;
+                else playerBTimeout = null;
+            }
+
             active.src = url;
             log.state('LOAD_START', { player: playerName, url });
 
@@ -969,7 +1100,66 @@
                     return;
                 }
 
-                const target = Math.min(offset, active.duration - 0.5);
+                // v1.6.6: The passed offset is authoritative in every mode.
+                // Previously liveEdgeMode recomputed target = max(offset,
+                // duration - 30) from the fresh view's duration. Since the file
+                // only grows at the end, the passed offset refers to the same
+                // audio in any newer view, and recomputing it moved the resume
+                // point relative to where playback actually ended — repeating
+                // audio when the view grew < 30s, or skipping content when it
+                // grew > 30s (TestResultxx28).
+                //
+                // v1.6.7: live-edge ENTRY (liveEdgeMode without resumeMode) that
+                // lands beyond the fresh view's estimated end (sidecar times are
+                // wall-clock and include reconnection gaps, so they can exceed
+                // the file's actual audio by minutes) now positions 30s behind
+                // the view end instead of chasing it. Chasing the end collapsed
+                // live playback into ~3s reload cycles with constant freezes
+                // (production monitor: 125 reloads/151s).
+                let target;
+                if (resumeMode) {
+                    if (active.duration - offset < 2) {
+                        // The fresh view has (almost) no new audio past the
+                        // resume point — the recorder is stalled or the reload
+                        // outran file growth. Wait quietly and retry from the
+                        // same point instead of playing a 0.5s sliver and
+                        // entering a tight reload loop.
+                        liveReloadCount++;
+                        if (liveReloadCount >= MAX_LIVE_RELOADS) {
+                            liveReloadCount = 0;
+                            setStatus('Waiting for live segment...', 'recovering');
+                            log.state('LIVE_RELOAD_WAIT', { resumeAt: offset.toFixed(2), retryIn: 10 });
+                            const retryUrl = seg.url;
+                            setTimeout(() => {
+                                if (!playbackIntent) return;
+                                const idx = segments.findIndex(s => s.url === retryUrl);
+                                if (idx < 0) return;
+                                playSegment(idx, offset, shouldPlay, true, true);
+                            }, 10000);
+                            return;
+                        }
+                        setStatus('Waiting for live segment...', 'recovering');
+                        log.state('LIVE_RELOAD_WAIT', { resumeAt: offset.toFixed(2), retryIn: 3 });
+                        const retryUrl = seg.url;
+                        setTimeout(() => {
+                            if (!playbackIntent) return;
+                            const idx = segments.findIndex(s => s.url === retryUrl);
+                            if (idx < 0) return;
+                            playSegment(idx, offset, shouldPlay, true, true);
+                        }, 3000);
+                        return;
+                    }
+                    // Resume exactly where playback ended (no repeat, no skip).
+                    target = Math.min(offset, active.duration - 0.5);
+                } else if (liveEdgeMode && offset >= active.duration - 0.5) {
+                    // Entry target is beyond the view's estimated end — position
+                    // LIVE_EDGE_OFFSET behind it for stable ~30s playback cycles.
+                    target = Math.max(0, active.duration - LIVE_EDGE_OFFSET);
+                } else {
+                    target = Math.min(offset, active.duration - 0.5);
+                }
+                lastSeekTarget = target;
+                if (resumeMode) liveReloadCount = 0;  // Successful resume resets the stall counter
                 if (target < 0) {
                     log.w(playerName, 'Target position negative, using 0');
                     active.currentTime = 0;
@@ -1005,7 +1195,11 @@
                         });
                     }
                 }
-                preloadNext();
+                if (isLive) {
+                    preloadLiveEdge();
+                } else {
+                    preloadNext();
+                }
                 updateUI();
             };
 
@@ -1015,7 +1209,8 @@
                     log.w(playerName, 'Metadata load timeout - forcing retry');
                     recordError('playback', 'metadata_timeout', { player: playerName, url });
                     if (shouldPlay) {
-                        setTimeout(() => playSegment(index, offset, shouldPlay), 1000);
+                        const retryLive = index === segments.length - 1 && !segments[index]?.final;
+                        setTimeout(() => playSegment(index, offset, shouldPlay, retryLive), 1000);
                     }
                 }
             }, 10000);  // 10 second timeout
@@ -1035,6 +1230,11 @@
             if (currentIndex >= segments.length - 1) return;
             const next = getNext();
             const nextUrl = segments[currentIndex + 1].url;
+            // v1.6.6: clear stale handlers before touching the inactive player's
+            // src. Handlers capture their old index/offset in a closure; firing
+            // them from a preload would seek — or even play — the wrong player.
+            next.onloadedmetadata = null;
+            next.onerror = null;
             // Only set src if not already set (avoid redundant loads)
             if (!next.src || next.src !== nextUrl) {
                 next.src = nextUrl;
@@ -1042,7 +1242,35 @@
             // Note: No need to call load() - preload='auto' handles it
         }
 
+        // v1.6.5: Preload the live (growing) segment on the inactive player so the
+        // dual-buffer architecture can provide seamless live-edge transitions.
+        // Without this, preloadNext() is a no-op at the last segment, leaving the
+        // inactive player idle, and handleEnded() reloads the SAME player causing
+        // a mandatory reload gap every ~30 seconds.
+        function preloadLiveEdge() {
+            if (currentIndex !== segments.length - 1) return;
+            const seg = segments[currentIndex];
+            if (!seg || seg.final) return;  // Only preload growing (non-final) segments
+            const next = getNext();
+            const url = seg.url + '?t=' + Date.now();
+            // v1.6.6: clear stale handlers before touching the inactive player's
+            // src. A stale onloadedmetadata would run with its old index/offset
+            // closure — seeking the inactive player and, with shouldPlay=true,
+            // even calling play() on it while the other player is already
+            // playing (visible as stray STALLED events in TestResultxx28).
+            next.onloadedmetadata = null;
+            next.onerror = null;
+            // Only set if the inactive player doesn't already have this segment loaded
+            if (!next.src || !next.src.includes(seg.url)) {
+                next.src = url;
+                next.preload = 'auto';  // Ensure full download (may still be 'metadata' from init)
+            }
+        }
+
         function seekToTime(t) {
+            // v1.6.6: user navigation supersedes the END_OF_PLAYLIST wait —
+            // cancel any pending auto-resume.
+            awaitingNewSegment = false;
             if (!segments.length) {
                 log.w('seekToTime: no segments available');
                 return;
@@ -1094,8 +1322,11 @@
                 });
             }
 
-            // Use playbackIntent to determine if we should play after seeking
-            playSegment(idx, offset, playbackIntent);
+            // Use playbackIntent to determine if we should play after seeking.
+            // v1.6.4: pass liveEdgeMode when targeting the live segment so
+            // onloadedmetadata recomputes the target from fresh duration.
+            const isLiveTarget = idx === segments.length - 1 && !segments[idx]?.final;
+            playSegment(idx, offset, playbackIntent, isLiveTarget);
         }
 
         function skip(seconds) {
@@ -1156,10 +1387,31 @@
         }
 
         function togglePlay() {
+            // v1.6.6: user action supersedes the END_OF_PLAYLIST wait —
+            // cancel any pending auto-resume.
+            awaitingNewSegment = false;
             const active = getActive();
             if (active.paused) {
                 log.state('TOGGLE_PLAY', { action: 'play', hasSrc: !!active.src, currentTime });
                 playbackIntent = true;  // User wants playback
+
+                // v1.6.4: HTML spec requires play() on an ended element to seek to 0.
+                // At the live edge this replays the segment from the start ("skip-back").
+                // Navigate to the correct position instead of using raw play().
+                if (active.ended && segments.length > 0) {
+                    if (currentIndex === segments.length - 1 && !segments[currentIndex]?.final) {
+                        // Live edge — go to ~30s behind the live edge
+                        goLive();
+                    } else if (currentIndex < segments.length - 1) {
+                        // Has a next segment — advance to it
+                        nextTrack();
+                    } else {
+                        // End of playlist — restart current segment
+                        playSegment(currentIndex, 0, true);
+                    }
+                    return;
+                }
+
                 if (!active.src) seekToTime(currentTime);
                 active.play().catch(e => {
                     if (e.name === 'AbortError') {
@@ -1200,7 +1452,7 @@
             log.state('HANDLE_ENDED', { currentIndex, isLast, isLive, segments: segments.length });
 
             if (isLast && isLive) {
-                // Live edge - reload with offset
+                // Live edge - reload and resume where playback ended
                 log.i('Live edge reload - attempting to maintain playback');
 
                 const seg = segments[currentIndex];
@@ -1212,117 +1464,35 @@
                     return;
                 }
 
-                // Check if we've exceeded max reload attempts - fall back to segment start
-                if (liveReloadCount >= MAX_LIVE_RELOADS) {
-                    log.w('Live edge reload - exceeded max attempts, falling back to segment start');
-                    log.state('LIVE_RELOAD_FALLBACK', { attempts: liveReloadCount, max: MAX_LIVE_RELOADS });
-                    liveReloadCount = 0;  // Reset counter
-                    playSegment(currentIndex, 0, playbackIntent);
-                    return;
-                }
-
-                // Get actual audio duration from the player, not server-side seg.end
-                const actualDuration = active.duration;
-                const currentPos = active.currentTime;
-                let offset;
-
-                if (actualDuration && actualDuration > 0 && isFinite(actualDuration)) {
-                    // Check if we're actually close to the live edge before reloading
-                    // This prevents unnecessary reloads that could cause skips
-                    if (currentPos < actualDuration - LIVE_EDGE_OFFSET - 5) {
-                        log.i('Live edge reload - not close enough to edge, continuing playback', {
-                            currentPos: currentPos.toFixed(2),
-                            actualDuration: actualDuration.toFixed(2),
-                            liveEdgeOffset: LIVE_EDGE_OFFSET
-                        });
-                        // Continue playing from current position instead of reloading
-                        playSegment(currentIndex, currentPos, playbackIntent);
-                        return;
-                    }
-
-                    // Use buffered range as basis for offset (more reliable than duration)
-                    if (active.buffered.length > 0) {
-                        const bufferedEnd = active.buffered.end(active.buffered.length - 1);
-                        // Use bufferedEnd as the effective "end" of the stream
-                        const effectiveDuration = Math.min(actualDuration, bufferedEnd);
-
-                        if (effectiveDuration < LIVE_EDGE_OFFSET) {
-                            log.w('Live edge reload - effective duration too short, using available duration', {
-                                effectiveDuration: effectiveDuration.toFixed(2),
-                                liveEdgeOffset: LIVE_EDGE_OFFSET
-                            });
-                            liveReloadCount++;
-                            // M8: Limit recursive buffer retries to prevent infinite loops
-                            if (liveBufferRetryCount >= MAX_LIVE_RELOADS) {
-                                log.w('Live edge buffer retry - exceeded max attempts, falling back');
-                                liveBufferRetryCount = 0;
-                                liveReloadCount = 0;
-                                playSegment(currentIndex, 0, playbackIntent);
-                                updateUI();
-                                return;
-                            }
-                            liveBufferRetryCount++;
-                            // Retry after a short delay to allow more data to buffer
-                            setTimeout(() => {
-                                if (segments[currentIndex]) {
-                                    log.i('Live edge reload - retrying after buffer delay');
-                                    handleEnded();  // Retry
-                                }
-                            }, 2000);
-                            updateUI();
-                            return;
-                        }
-                        offset = effectiveDuration - LIVE_EDGE_OFFSET;
-
-                        // Final validation: ensure offset is within range
-                        if (offset < 0) {
-                            log.w('Live edge reload - negative offset, using start', {
-                                offset: offset.toFixed(2),
-                                effectiveDuration: effectiveDuration.toFixed(2)
-                            });
-                            offset = 0;
-                        }
-                    } else {
-                        // Fallback if no buffered range info
-                        offset = actualDuration - LIVE_EDGE_OFFSET;
-                    }
-                } else {
-                    // Fallback to server-side duration if actual duration not available
-                    const segDuration = seg.end - seg.start;
-                    if (segDuration < LIVE_EDGE_OFFSET) {
-                        log.w('Live edge reload - segment too short, waiting');
-                        log.state('LIVE_RELOAD_WAIT', { segDuration, liveEdgeOffset: LIVE_EDGE_OFFSET });
-                        liveReloadCount++;
-                        setTimeout(() => {
-                            const freshSeg = segments[currentIndex];
-                            if (freshSeg && (freshSeg.end - freshSeg.start) >= LIVE_EDGE_OFFSET) {
-                                const offset = (freshSeg.end - freshSeg.start) - LIVE_EDGE_OFFSET;
-                                playSegment(currentIndex, offset, true);
-                            } else {
-                                // Retry with whatever we have
-                                const offset = Math.max(0, (freshSeg?.end - freshSeg.start || 0) - 5);
-                                playSegment(currentIndex, offset, true);
-                            }
-                        }, 5000);
-                        updateUI();
-                        return;
-                    }
-                    offset = segDuration - LIVE_EDGE_OFFSET;
-                }
-
-                // Reset reload counters on successful reload
-                liveReloadCount = 0;
-                liveBufferRetryCount = 0;
+                // v1.6.6: Resume at the exact position where playback ended instead
+                // of recomputing "freshDuration - 30" from the new view. The file
+                // only grows at the end, so position currentPos holds the same audio
+                // in every newer view. Recomputing from the fresh duration caused
+                // repeats (view grew < 30s since fetch) or forward skips (view grew
+                // > 30s), per TestResultxx28.
+                //
+                // v1.6.7: resumeMode=true hands the resume to playSegment, which
+                // waits quietly if the fresh view has no new audio yet (stalled
+                // recorder) instead of entering tight reload cycles.
+                const currentPos = Math.max(0, isFinite(active.currentTime) ? active.currentTime : 0);
 
                 log.state('LIVE_RELOAD', {
-                    segStart: seg.start,
-                    segEnd: seg.end,
-                    actualDuration: actualDuration?.toFixed(2) || 'unknown',
-                    offset: offset.toFixed(2),
+                    index: currentIndex,
+                    resumeAt: currentPos.toFixed(2),
                     liveEdgeOffset: LIVE_EDGE_OFFSET
                 });
 
-                playSegment(currentIndex, offset, playbackIntent);
+                // v1.6.5: Switch to the inactive player which has the live
+                // segment preloaded (via preloadLiveEdge), mirroring the
+                // seamless next-segment transition pattern. If the preloaded
+                // view is stale (doesn't extend past currentPos), playSegment
+                // performs a fresh load automatically.
+                // v1.6.6: switchPlayer() (not a raw flip) so stale event
+                // handlers are cleared on both players.
+                switchPlayer();
+                playSegment(currentIndex, currentPos, playbackIntent, true, true);
+                // Immediately start preloading on the now-inactive player
+                preloadLiveEdge();
 
             } else if (currentIndex < segments.length - 1) {
                 // Next segment - use playSegment for clean state management
@@ -1337,14 +1507,19 @@
                 }
 
                 log.state('NEXT_SEGMENT', { from: currentIndex, to: nextIndex });
-                usePlayerA = !usePlayerA;
+                // v1.6.6: switchPlayer() (not a raw flip) so stale event
+                // handlers are cleared on both players.
+                switchPlayer();
                 playSegment(nextIndex, 0, playbackIntent);
             } else {
                 // End of playlist
                 log.state('END_OF_PLAYLIST', { currentIndex, total: segments.length });
                 recordError('playback', 'end_of_playlist', { currentIndex, total: segments.length });
-                playbackIntent = false;
-                setStatus('End of playlist', 'info');
+                // v1.6.6: don't clear playbackIntent — auto-resume in fetchPlaylist
+                // restarts when a new segment appears. The flag (not index math)
+                // drives the resume, so it survives playlist index shifts.
+                awaitingNewSegment = true;
+                setStatus('Stream ended — waiting for new segment...', 'info');
             }
             updateUI();
         }
@@ -1385,7 +1560,10 @@
         // Heartbeat - update time display
         setInterval(() => {
             const active = getActive();
-            if (segments[currentIndex]) {
+            // v1.6.4: only update time when player has metadata loaded.
+            // During reload gaps (src change to METADATA_LOADED), active.currentTime
+            // is 0, which would collapse the display and corrupt skip targets.
+            if (segments[currentIndex] && active.readyState >= 1) {
                 currentTime = segments[currentIndex].start + active.currentTime;
                 if (!isDragging) {
                     UI.timeline.value = currentIndex;
@@ -1595,7 +1773,13 @@
                 pollInterval: POLL_INTERVAL
             });
 
-            playSegment(currentIndex, target - lastSeg.start, false);
+            // v1.6.7: liveEdgeMode for live last segments — the sidecar's
+            // wall-clock end can exceed the file's actual audio by minutes
+            // (reconnection gaps), so the entry target may land beyond the
+            // fresh view's estimated end; liveEdgeMode positions 30s behind
+            // the view end instead of clamping to it (which caused the
+            // ~3s reload-chase freeze at the live edge).
+            playSegment(currentIndex, target - lastSeg.start, false, !lastSeg.final);
             updateTimeline();
             UI.timeDisplay.textContent = fmtTime12Hour(currentTime);
             UI.dateDisplay.textContent = fmtDate(currentTime);
@@ -1621,7 +1805,13 @@
                 const timeSinceHealthCheck = (now - lastHealthCheck) / 1000;
 
                 // Check if player appears stuck (paused but user wants playback)
-                if (playbackIntent && active.paused && active.src) {
+                // v1.6.6: skip only when ended on the last FINAL segment — auto-resume
+                // in fetchPlaylist handles that case (recovery here would replay the
+                // old final segment). When ended on a live (non-final) segment,
+                // recover: covers any residual wedge where the live reload stalled.
+                const endedOnLast = active.ended && currentIndex === segments.length - 1;
+                const endedOnFinalLast = endedOnLast && segments[currentIndex]?.final === true;
+                if (playbackIntent && active.paused && active.src && !endedOnFinalLast) {
                     log.w('Health check: playbackIntent=true but paused=true - possible issue');
                     recordError('playback', 'health_check_stuck', {
                         playbackIntent,
@@ -1634,9 +1824,10 @@
                     if (segments[currentIndex]) {
                         const seg = segments[currentIndex];
                         const offset = currentTime - seg.start;
+                        const hcLive = currentIndex === segments.length - 1 && !segments[currentIndex]?.final;
                         log.i('Health check: attempting recovery');
                         setTimeout(() => {
-                            playSegment(currentIndex, Math.max(0, offset), true);
+                            playSegment(currentIndex, Math.max(0, offset), true, hcLive);
                         }, 500);
                     }
                 }

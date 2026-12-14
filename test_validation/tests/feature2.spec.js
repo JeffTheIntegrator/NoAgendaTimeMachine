@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 test.describe('Feature #2: 12-hour Time Format with Date', () => {
 
     test.beforeEach(async ({ page }) => {
-        await page.goto('http://localhost:8081/index.html');
+        await page.goto('index.html');
 
         // Dismiss the overlay to enable autoplay
         await page.click('.overlay');

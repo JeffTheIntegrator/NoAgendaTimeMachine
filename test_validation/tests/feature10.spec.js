@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 test.describe('Feature #10: Larger Slider Button', () => {
 
     test.beforeEach(async ({ page }) => {
-        await page.goto('http://localhost:8081/index.html');
+        await page.goto('index.html');
 
         // Dismiss the overlay to enable autoplay
         await page.click('.overlay');

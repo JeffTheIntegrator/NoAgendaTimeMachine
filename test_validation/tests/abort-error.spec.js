@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 test.describe('AbortError handling (v1.4.3)', () => {
     test('should not log errors during rapid previous track clicks', async ({ page }) => {
-        await page.goto('http://localhost:8081');
+        await page.goto('index.html');
         await page.click('button:has-text("Start Player")');
         await page.waitForTimeout(2000);
 
@@ -34,7 +34,7 @@ test.describe('AbortError handling (v1.4.3)', () => {
     });
 
     test('should log user input events', async ({ page }) => {
-        await page.goto('http://localhost:8081');
+        await page.goto('index.html');
 
         // Track user clicks
         await page.evaluate(() => {
@@ -66,10 +66,10 @@ test.describe('AbortError handling (v1.4.3)', () => {
         expect(clickCount).toBeGreaterThanOrEqual(4);
     });
 
-    test('should display version 1.5.4', async ({ page }) => {
-        await page.goto('http://localhost:8081');
+    test('should display version v1.6.7', async ({ page }) => {
+        await page.goto('index.html');
 
         const versionText = await page.locator('.version-info').textContent();
-        expect(versionText.trim()).toBe('v1.6.0');
+        expect(versionText.trim()).toBe('v1.6.7');
     });
 });

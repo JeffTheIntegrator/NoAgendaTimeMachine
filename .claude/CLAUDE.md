@@ -12,8 +12,8 @@ NoAgendaTimeMachine is a Python-based DVR for the No Agenda stream. It continuou
 - **Screen launcher** (`start.sh`): Manages recorder in detached screen session
 - **Live edge handling**: Dynamic reloading at the stream's leading edge with fixed 30s offset
 
-**Current Version:** v1.6.2 (Same-segment seek fix) - Released 2026-08-02
-**Project Status:** ✅ All 6 bugs fixed, 15/15 features complete - v1.6.2 released
+**Current Version:** v1.6.7 (Live-edge entry headroom fix) - Released 2026-08-13
+**Project Status:** ✅ All 6 bugs fixed, 15/15 features complete - v1.6.7 released
 
 ## Project Structure
 
@@ -28,9 +28,14 @@ noAgendaTimeMachine/
 │   ├── v1.5.4/                   # Date display in hamburger menu
 │   ├── v1.6.0/                   # Security & quality release
 │   ├── v1.6.1/                   # Extended retention (7 days)
-│   ├── v1.6.2/                   # Current - Same-segment seek fix
+│   ├── v1.6.2/                   # Same-segment seek fix
+│   ├── v1.6.3/                   # Live-edge stability phase 1
+│   ├── v1.6.4/                   # Live-edge stability phase 2
+│   ├── v1.6.5/                   # Live-edge stability phase 3
+│   ├── v1.6.6/                   # Playback stop + repeat/skip fixes
+│   ├── v1.6.7/                   # Current - Live-edge entry headroom fix
 │   │   ├── index.html
-│   │   ├── RELEASE_v1.6.2.md
+│   │   ├── RELEASE_v1.6.7.md
 │   │   └── audio/
 │   │       ├── recorderd.py
 │   │       ├── start.sh
@@ -579,10 +584,35 @@ npx playwright test --reporter=list
 - ✅ 76 Playwright regression tests passing
 - ✅ Release package at `release/v1.6.2/`
 
+### Phase 9: Live-Edge Stability + Playlist Dynamics (v1.6.3-v1.6.5 - 2026-08-02..2026-08-13)
+- ✅ v1.6.3-v1.6.5: togglePlay ended-state navigation, nearLiveEdge fresh loads, auto-resume after END_OF_PLAYLIST, liveReloadCount fixes, heartbeat gap protection, stale timeout clearing, preloadLiveEdge dual-buffer transitions (102 tests)
+- ✅ Release packages at `release/v1.6.3/`, `release/v1.6.4/`, `release/v1.6.5/`
+
+### Phase 10: Playback Stop + Repeat/Skip Fixes (v1.6.6 - 2026-08-13)
+- ✅ Fixed playback stopping permanently when the recorder's retention cleanup shrinks playlist.json (TestResult0026/0027/xx28):
+  - `fetchPlaylist()` rebases `currentIndex` by re-locating the playing file's URL after every playlist update
+  - `awaitingNewSegment` flag drives END_OF_PLAYLIST auto-resume (survives index shifts); cleared on any user navigation
+- ✅ Fixed live-edge repeat/skip (TestResultxx28): live reload resumes at the exact ended position instead of recomputing `freshDuration - 30`; passed offset is authoritative in `playSegment()`
+- ✅ Cleared stale event handlers on the preloaded inactive player (was seeking/playing it from stale closures — stray STALLED events)
+- ✅ `handleEnded()` uses `switchPlayer()` (handler clearing) instead of raw `usePlayerA` flips
+- ✅ Health check recovers when wedged on a live (non-final) last segment
+- ✅ 108 Playwright regression tests passing (102 + 6 new v166-regression)
+- ✅ Release package at `release/v1.6.6/`
+
+### Phase 11: Live-Edge Freeze Fix (v1.6.7 - 2026-08-13)
+- ✅ Fixed constant freezes at the live edge reported after the v1.6.6 production deploy:
+  - Root cause: sidecar wall-clock times exceed the file's actual audio (reconnection gaps), so live-edge ENTRY (init/goLive) clamped to the view end → ~3s reload chase (125 reloads/151s measured on production)
+  - `playSegment()` gained `resumeMode`: entry positions `duration - 30` when the target is beyond the fresh view; resume stays authoritative (no repeat/skip)
+  - Stalled-recorder resume waits quietly (3s × 3, then 10s) instead of tight reload loops
+  - Init passes `liveEdgeMode` for live last segments
+- ✅ Validated against real production data (local page + proxied audio): 1:1 playback, 73-222s headroom, 0 reloads in 150s
+- ✅ 110 Playwright regression tests passing (108 + 2 new)
+- ✅ Release package at `release/v1.6.7/`
+
 ## Related Files
 
 - **TODO List**: `TODO.md` - Feature requests (13/14 complete for v1.4.0, #14 pending)
-- **Release Notes**: `release/v1.6.1/RELEASE_v1.6.1.md` - v1.6.1 release summary
+- **Release Notes**: `release/v1.6.7/RELEASE_v1.6.7.md` - v1.6.7 release summary
 - **Release Packages**:
   - `release/v1.1.0/` - Light theme
   - `release/v1.2.0/` - UI improvements (7/12)
@@ -591,17 +621,22 @@ npx playwright test --reporter=list
   - `release/v1.5.4/` - Date display in hamburger menu (72 tests)
   - `release/v1.6.0/` - Security & quality release (76 tests)
   - `release/v1.6.1/` - Extended retention, 7 days (76 tests)
-  - `release/v1.6.2/` - Current - Same-segment seek fix (76 tests)
+  - `release/v1.6.2/` - Same-segment seek fix (76 tests)
+  - `release/v1.6.3/` - Live-edge stability phase 1 (102 tests)
+  - `release/v1.6.4/` - Live-edge stability phase 2 (102 tests)
+  - `release/v1.6.5/` - Live-edge stability phase 3 (102 tests)
+  - `release/v1.6.6/` - Playback stop + repeat/skip fixes (108 tests)
+  - `release/v1.6.7/` - Current - Live-edge entry headroom fix (110 tests)
 - **Design Document**: `validation/production/docs/2025-07-04-no-agenda-time-machine-production-design.md`
 - **Testing Report**: `validation/TESTING.md`
 - **Code Review**: `validation/CODE_REVIEW.md` — v1.5.4 review, findings applied in v1.6.0
 - **Playwright Tests**: `test_validation/tests/` - feature2, feature6, feature8, feature9, feature10, bug3, feature13, feature14, slider-improvements, abort-error, code-review-xss specs (76 tests)
-- **Previous Releases**: `release/v1.1.0/`, `release/v1.2.0/`, `release/v1.3.0/`, `release/v1.4.0/`, `release/v1.5.4/`
+- **Previous Releases**: `release/v1.1.0/`, `release/v1.2.0/`, `release/v1.3.0/`, `release/v1.4.0/`, `release/v1.5.4/`, `release/v1.6.0/` - `release/v1.6.5/`
 
 ### Quick Reference
 
-- **Current Release**: `release/v1.6.2/` - Same-segment seek fix, 76 tests passing
-- **Current Version**: v1.6.2 (2026-08-02)
+- **Current Release**: `release/v1.6.7/` - Live-edge entry headroom fix, 110 tests passing
+- **Current Version**: v1.6.7 (2026-08-13)
 - **Bug Validation**: All 6 bugs fixed and validated
 - **Code Review**: v1.5.4 review complete — all findings applied in v1.6.0
 - **Features Implemented** (15/15):
@@ -610,4 +645,4 @@ npx playwright test --reporter=list
   - Equal sizes (9), Larger slider (10), Light theme (11), Bug3 validation (12)
   - Slider drag title (13), Slider improvements (14a), Hamburger list (14)
 - **Simplification**: 3 live copies → 1 canonical (validation/production/) + symlink (test_validation/)
-- **Regression Tests**: 76 tests — feature2 (5), feature6 (7), feature8 (6), feature9 (6), feature10 (6), bug3 (8), feature13 (7), slider-improvements (10), abort-error (3), feature14 (15), code-review-xss (4)
+- **Regression Tests**: 108 tests — feature2 (5), feature6 (7), feature8 (6), feature9 (6), feature10 (6), bug3 (8), feature13 (7), slider-improvements (10), abort-error (3), feature14 (15), code-review-xss (4), live-edge (8), skip-functional (3), stress (4), recovery (4), playlist-dynamics (4), smoke-new (3), v166-regression (8)

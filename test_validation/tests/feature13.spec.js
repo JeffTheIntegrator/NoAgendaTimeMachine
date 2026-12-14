@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 test.describe('Feature #13: Slider drag updates title', () => {
 
     test.beforeEach(async ({ page }) => {
-        await page.goto('http://localhost:8081/index.html');
+        await page.goto('index.html');
         await page.click('.overlay');
         await page.waitForSelector('.overlay.hidden', { timeout: 5000 });
         await page.waitForTimeout(2000); // playlist loads

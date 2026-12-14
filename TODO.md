@@ -44,9 +44,9 @@ This file tracks feature requests and UI improvements for the No Agenda Time Mac
 
 | # | Validation Task | Description | Status |
 |---|-----------------|-------------|--------|
-| **15** | Validate 30s at live edge | Validate 30 seconds playing at live edge, look for unusual log messages and any pauses or jumps in audio playback | ⏳ Pending |
-| **16** | Validate 60s random track skipping | Validate 60 seconds of playback while randomly skipping back and forth in tracks. Monitor for unusual log messages or stopping of playback or playing at the wrong time | ⏳ Pending |
-| **17** | Validate 120s random bidirectional skipping | Validate 120 seconds of playback while randomly skipping back and forth in random forward and rearward direction. Monitor for unusual log messages or stopping of playback or playing at the wrong time | ⏳ Pending |
+| **15** | Validate 30s at live edge | Validate 30 seconds playing at live edge, look for unusual log messages and any pauses or jumps in audio playback | ✅ Complete (2026-08-09) — `test_validation/tests/production/task15-live-edge-30s.spec.js` |
+| **16** | Validate 60s random track skipping | Validate 60 seconds of playback while randomly skipping back and forth in tracks. Monitor for unusual log messages or stopping of playback or playing at the wrong time | ✅ Complete (2026-08-09) — `test_validation/tests/production/task16-random-skips-60s.spec.js` |
+| **17** | Validate 120s random bidirectional skipping | Validate 120 seconds of playback while randomly skipping back and forth in random forward and rearward direction. Monitor for unusual log messages or stopping of playback or playing at the wrong time | ✅ Complete (2026-08-09) — `test_validation/tests/production/task17-random-skips-120s.spec.js` |
 
 ---
 
@@ -58,5 +58,5 @@ This file tracks feature requests and UI improvements for the No Agenda Time Mac
 
 ---
 
-*Last updated: 2026-07-29 - Feature #14 (hamburger segment list) complete for v1.5.0*
+*Last updated: 2026-08-09 - Tasks 15-17 validated against production via automated Playwright tests*
 

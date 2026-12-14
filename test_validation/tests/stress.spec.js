@@ -65,7 +65,7 @@ test.describe('Stress Tests (v1.6.4)', () => {
 
         // Page should still be alive
         const title = await page.title();
-        expect(title).toBe('No Agenda Time Machine');
+        expect(title).toBe('VoidZero Community Radio DVR');
     });
 
     test('20 rapid clicks across all transport buttons', async ({ page }) => {

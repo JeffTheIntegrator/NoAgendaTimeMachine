@@ -42,7 +42,7 @@ test.describe('Playlist Dynamics Tests (v1.6.4)', () => {
 
         // Page should still work
         const title = await page.title();
-        expect(title).toBe('No Agenda Time Machine');
+        expect(title).toBe('VoidZero Community Radio DVR');
     });
 
     test('new segment can be pushed to segments array', async ({ page }) => {

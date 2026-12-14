@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <link rel="icon" href="data:,">
-    <title>No Agenda Time Machine</title>
+    <title>VoidZero Community Radio DVR</title>
     <style>
         * {
             margin: 0;
@@ -13,7 +13,7 @@
         }
 
         :root {
-            /* Match NoAgenda.stream color palette */
+            /* Match Void Zero Community Radio color palette */
             --body-bg: #415364;
             --card-bg: #fff;
             --text-primary: #222;
@@ -421,12 +421,12 @@
 <body>
     <div class="player-card">
         <div class="overlay" id="overlay">
-            <h2>No Agenda Time Machine</h2>
+            <h2>VoidZero Community Radio DVR</h2>
             <button class="overlay-btn">▶ Start Player</button>
         </div>
 
         <div class="header">
-            <div class="logo">No Agenda Time Machine</div>
+            <div class="logo">VoidZero Community Radio DVR</div>
             <button class="hamburger-btn" id="hamburger-btn" aria-label="Segment list">
                 <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
@@ -492,7 +492,7 @@
         // ============================================
         // Configuration
         // ============================================
-        const TAG = '[NATM]';
+        const TAG = '[VZCR]';
         const LIVE_EDGE_OFFSET = 30;  // seconds behind live edge
         const PLAYLIST_URL = 'playlist.json';
         const POLL_INTERVAL = 5000;  // 5 seconds
@@ -760,7 +760,7 @@
 
                 const titleSpan = document.createElement('span');
                 titleSpan.className = 'segment-item-title';
-                titleSpan.textContent = seg.title || 'No Agenda Stream';
+                titleSpan.textContent = seg.title || 'VoidZero Community Radio';
 
                 const metaDiv = document.createElement('span');
                 metaDiv.className = 'segment-item-meta';
@@ -1545,7 +1545,7 @@
 
             // Track title
             if (segments[currentIndex]) {
-                UI.trackTitle.textContent = segments[currentIndex].title || 'No Agenda Stream';
+                UI.trackTitle.textContent = segments[currentIndex].title || 'VoidZero Community Radio';
             }
         }
 
@@ -1614,7 +1614,7 @@
                 const seg = segments[segIndex];
                 UI.timeDisplay.textContent = fmtTime12Hour(seg.start);
                 UI.dateDisplay.textContent = fmtDate(seg.start);
-                UI.trackTitle.textContent = seg.title || 'No Agenda Stream';
+                UI.trackTitle.textContent = seg.title || 'VoidZero Community Radio';
                 UI.timeline.setAttribute('aria-valuetext', fmtTime12Hour(seg.start));  // M3
                 currentTime = seg.start;
             }
@@ -1748,7 +1748,7 @@
         // Initialization
         // ============================================
         async function init() {
-            log.state('INIT_START', 'Initializing No Agenda Time Machine player');
+            log.state('INIT_START', 'Initializing VoidZero Community Radio DVR player');
             await fetchPlaylist();
 
             if (!segments.length) {
@@ -1866,7 +1866,7 @@
         const script = document.createElement('script');
         script.src = 'interaction_test.js';
         script.onload = () => {
-            console.log('[NATM] Interaction test framework loaded');
+            console.log('[VZCR] Interaction test framework loaded');
         };
         document.head.appendChild(script);
     };

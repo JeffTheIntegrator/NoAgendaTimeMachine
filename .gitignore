@@ -1,4 +1,4 @@
-# No Agenda Time Machine - Git Ignore
+# VoidZero Community Radio DVR - Git Ignore
 
 # Python
 __pycache__/
@@ -51,7 +51,7 @@ node_modules/
 # Session/temp files
 *.tmp
 *.bak
-.no-agenda-time-machine/
+.voidzero-dvr/
 
 # Claude Code session files
 .claude/session/

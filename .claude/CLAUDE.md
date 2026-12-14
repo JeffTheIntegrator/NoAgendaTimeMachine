@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-NoAgendaTimeMachine is a Python-based DVR for the No Agenda stream. It continuously records an ICY audio stream, splits it into MP3 segments based on metadata changes (StreamTitle), and provides a static HTML player for time-shifted playback.
+VoidZero Community Radio DVR is a Python-based DVR for the Void Zero Community Radio stream. It continuously records an ICY audio stream, splits it into MP3 segments based on metadata changes (StreamTitle), and provides a static HTML player for time-shifted playback.
 
 **Architecture:**
 - **Python recorder** (`recorderd.py`): Captures stream, writes MP3 segments with JSON metadata sidecars, updates `playlist.json`
@@ -18,7 +18,7 @@ NoAgendaTimeMachine is a Python-based DVR for the No Agenda stream. It continuou
 ## Project Structure
 
 ```
-noAgendaTimeMachine/
+VoidZeroDVR/
 ├── .agent/
 │   └── CLAUDE.md (this file)
 ├── release/                       # Release packages (frozen artifacts)
@@ -42,7 +42,7 @@ noAgendaTimeMachine/
 │   │       └── segments/
 ├── validation/                    # Development & deployment source
 │   ├── docs/
-│   │   └── 2025-07-04-no-agenda-time-machine-production-design.md
+│   │   └── (archived design docs)
 │   ├── production/                # CANONICAL SOURCE (source for releases)
 │   │   ├── index.html             # THE frontend file - edit here
 │   │   └── audio/
@@ -73,7 +73,7 @@ noAgendaTimeMachine/
 - `validation/production/audio/start.sh` - THE launcher
 - `test_validation/index.html` - symlink → `../validation/production/index.html`
 
-Previous duplicate copies (`validation/index.html`, `validation/noAgendaTimeMachine.py`, `validation/start.sh`) were removed in v1.4.0. Release artifacts (`release/v1.*/`) are frozen and not touched.
+Previous duplicate copies (frontend, recorder, launcher) were removed in v1.4.0. Release artifacts (`release/v1.*/`) are frozen and not touched.
 
 ## Production Architecture
 
@@ -87,7 +87,7 @@ The production implementation follows a simplified, maintainable architecture:
 ### File Structure (Production)
 
 ```
-/var/www/html/noAgendaTimeMachine/
+/var/www/html/voidZeroStream/
 ├── index.html              # Static web player
 ├── playlist.json           # Python writes segment list
 └── audio/
@@ -104,7 +104,7 @@ The production implementation follows a simplified, maintainable architecture:
 
 ```bash
 # From validation/production directory (canonical source)
-cd /home/jeff/ClaudeCode/noAgendaTimeMachine/validation/production
+cd validation/production
 ./audio/start.sh
 
 # Or run Python directly (for testing without screen)
@@ -115,7 +115,7 @@ python3 recorderd.py
 ### Running the Recorder (Production)
 
 ```bash
-cd /var/www/html/noAgendaTimeMachine/audio
+cd /var/www/html/voidZeroStream/audio
 ./start.sh
 ```
 
@@ -123,7 +123,7 @@ cd /var/www/html/noAgendaTimeMachine/audio
 
 ```bash
 # Attach to view logs
-screen -r noagendarecorder
+screen -r voidzerorecorder
 
 # Detach (leave running)
 # Press: Ctrl+A, then D
@@ -132,7 +132,7 @@ screen -r noagendarecorder
 screen -list
 
 # Stop the recorder
-screen -S noagendarecorder -X quit
+screen -S voidzerorecorder -X quit
 ```
 
 ### Configuration
@@ -140,8 +140,8 @@ screen -S noagendarecorder -X quit
 Edit `validation/production/audio/recorderd.py`:
 
 ```python
-STREAM_URL = "https://listen.noagendastream.com/noagenda?type=.mp3"
-WEB_DIR = "/var/www/html/noAgendaTimeMachine"
+STREAM_URL = "https://listen.voidzero.stream/radio?type=.mp3"
+WEB_DIR = "/var/www/html/voidZeroStream"
 MAX_AGE = 72 * 3600           # 72 hours retention
 MAX_CHUNK_DUR = 4 * 3600      # 4 hours max per segment
 METADATA_IGNORE_MIN = 5        # Ignore title flips < 5s
@@ -188,7 +188,7 @@ METADATA_IGNORE_MIN = 5        # Ignore title flips < 5s
 ```
 Python (recorderd.py)
     ↓ writes
-/var/www/html/noAgendaTimeMachine/
+/var/www/html/voidZeroStream/
     ├── playlist.json          (filenames only)
     └── audio/segments/
         ├── track_123.mp3      (audio)
@@ -238,11 +238,11 @@ audio/segments/*.mp3 → plays audio
 | **4** | Prevent page zoom | Fixed viewport meta tag, added touch-action CSS to prevent zoom on double-tap | ✅ Complete | 2026-07-11 |
 | **5** | Remove status text | Removed "Playing"/"Paused" text below track title | ✅ Complete | 2026-07-11 |
 | **6** | Live button | Add a "Live" button that starts playing as close to live as possible when touched | ✅ Complete | 2026-07-11 |
-| **7** | Update heading | Changed "No Agenda DVR" to "No Agenda Time Machine" | ✅ Complete | 2026-07-11 |
+| **7** | Update heading | Established the product heading | ✅ Complete | 2026-07-11 |
 | **8** | White button text/icons | Make text/icon color on buttons white, same as other white text | ✅ Complete | 2026-07-11 |
 | **9** | Equal button sizes | Make skip forward and backward buttons the same size as the play/pause button | ✅ Complete | 2026-07-11 |
 | **10** | Larger slider button | Make the slider button larger to support touch interaction on mobile devices | ✅ Complete | 2026-07-11 |
-| **11** | Match NoAgenda.stream CSS | Light theme matching NoAgenda.stream color palette (bluish-gray background, white cards, dark text) | ✅ Complete | 2026-07-11 |
+| **11** | Match stream-site CSS | Light theme matching the stream site's color palette (bluish-gray background, white cards, dark text) | ✅ Complete | 2026-07-11 |
 | **12** | Remaining validation | Complete Bug 3 validation test, all bugs validated | ✅ Complete | 2026-07-11 |
 | **13** | Slider drag updates title | As slider is dragged, title updates to segment at dragged position | ✅ Complete | 2026-07-12 |
 | **14** | Hamburger segment list | Add hamburger button with scrollable segment list showing time + date (v1.5.4) | ✅ Complete | 2026-07-29 |
@@ -294,7 +294,7 @@ audio/segments/*.mp3 → plays audio
 - Validated with 7 Playwright tests (feature6.spec.js)
 
 **Feature #7 (Update heading):**
-- Changed logo from "No Agenda DVR" to "No Agenda Time Machine"
+- Established the product logo text
 - Updated both `.logo` element and `<title>` tag
 
 **Feature #8 (White button text/icons):**
@@ -314,9 +314,9 @@ audio/segments/*.mp3 → plays audio
 - More touch-friendly on mobile devices
 - Validated with 6 Playwright tests (feature10.spec.js)
 
-**Feature #11 (Match NoAgenda.stream CSS):**
+**Feature #11 (Match stream-site CSS):**
 - Converted from dark theme to light theme
-- Updated CSS variables to match NoAgenda.stream:
+- Updated CSS variables to match the stream site:
   - `--body-bg: #415364` (bluish-gray)
   - `--card-bg: #fff` (white)
   - `--text-primary: #222` (dark text)
@@ -343,8 +343,8 @@ audio/segments/*.mp3 → plays audio
 
 **Simplification S1/S2 (v1.4.0):**
 - Consolidated 3 live copies of `index.html` to 1 canonical (`validation/production/index.html`) + symlink (`test_validation/index.html`)
-- Removed `validation/index.html`, `validation/noAgendaTimeMachine.py`, `validation/start.sh` (all identical to production copies)
-- Fixed `start.sh` to reference `recorderd.py` (was `noAgendaTimeMachine.py`)
+- Removed the duplicate frontend, recorder, and launcher copies (all identical to production copies)
+- Fixed `start.sh` to reference the current recorder filename (`recorderd.py`)
 - `test_validation/index.html` is now symlink → `../validation/production/index.html` (or copy if symlink unavailable)
 - Release artifacts (`release/v1.*/`) remain frozen and untouched
 
@@ -376,14 +376,14 @@ On script restart, Python always creates a new segment file — existing segment
 
 - **Python**: Standard logging, atomic file writes, type-aware comments
 - **JavaScript**: Arrow functions, const/let, structured logging with `log` object, `segIndexForTime()` backwards iteration, slider drag title preview (Feature 13)
-- **HTML**: Inline styles, light theme (matching NoAgenda.stream), responsive layout, CSS variables
+- **HTML**: Inline styles, light theme (matching the stream site), responsive layout, CSS variables
 - **Bash**: POSIX-compliant, clear error messages, helpful output
 
 ## Development Notes
 
 ### Working Directory
 
-**Primary work location:** `/home/jeff/ClaudeCode/noAgendaTimeMachine/validation/production/`
+**Primary work location:** `validation/production/`
 
 This directory is the canonical source:
 - `index.html` - THE frontend file to edit
@@ -404,19 +404,19 @@ See `validation/production/DEPLOYMENT.md` for complete deployment instructions.
 Quick deploy:
 ```bash
 # From validation/production directory
-# Upload files via sftp/scp to /var/www/html/noAgendaTimeMachine/
+# Upload files via sftp/scp to /var/www/html/voidZeroStream/
 ```
 
 Or from release package:
 ```bash
-cp -r release/v1.4.0/* /var/www/html/noAgendaTimeMachine/
+cp -r release/v1.6.7/* /var/www/html/voidZeroStream/
 ```
 
 ### Debugging
 
 **Python logs** (attach to screen):
 ```bash
-screen -r noagendarecorder
+screen -r voidzerorecorder
 ```
 
 **Browser console**:
@@ -436,9 +436,9 @@ screen -r noagendarecorder
 
 ```bash
 # Test HTML player (requires HTTP server)
-cd /home/jeff/ClaudeCode/noAgendaTimeMachine/test_validation
+cd test_validation
 python3 -m http.server 8081 &
-curl http://localhost:8081/index.html | grep "No Agenda Time Machine"
+curl http://localhost:8081/index.html | grep "VoidZero Community Radio DVR"
 
 # Run Playwright tests
 npx playwright test --reporter=list
@@ -455,7 +455,7 @@ The project uses Playwright for automated browser testing.
 **Test environment setup:**
 ```bash
 # Serve the HTML for Playwright (test_validation/index.html is symlink to canonical)
-cd /home/jeff/ClaudeCode/noAgendaTimeMachine/test_validation
+cd test_validation
 python3 -m http.server 8081
 
 # In another terminal, run tests
@@ -550,7 +550,7 @@ npx playwright test --reporter=list
   - v1.1.0: Light theme (Feature 11)
   - v1.2.0: UI improvements (Features 1, 3, 4, 5, 7 + 12-hour clock)
   - v1.3.0: Complete feature set (Features 6, 8, 9, 10, 12)
-- ✅ Light theme matching NoAgenda.stream (bluish-gray bg, white cards, gold accent)
+- ✅ Light theme matching the stream site (bluish-gray bg, white cards, gold accent)
 - ✅ Mobile usability: larger slider (28px), equal buttons (64px), prevent zoom
 - ✅ Live button for near-live playback
 - ✅ Release package created at `release/v1.3.0/` with 38 regression tests
@@ -558,9 +558,9 @@ npx playwright test --reporter=list
 ### Phase 5: Feature 13 + Simplification (v1.4.0 Complete - 2026-07-12)
 - ✅ Feature 13: Slider drag updates title (3 lines + 7 tests)
 - ✅ Simplification S1/S2: 3 live copies → 1 canonical + symlink (or copy)
-  - Removed `validation/index.html`, `validation/noAgendaTimeMachine.py`, `validation/start.sh`
+  - Removed the duplicate frontend, recorder, and launcher copies
   - `test_validation/index.html` is now symlink to canonical
-  - Fixed `start.sh` to reference `recorderd.py` (was `noAgendaTimeMachine.py`)
+  - Fixed `start.sh` to reference the current recorder filename (`recorderd.py`)
 - ✅ 45 Playwright regression tests, all passing (38 + 7 new)
 - ✅ Release package at `release/v1.4.0/`
 
@@ -627,7 +627,7 @@ npx playwright test --reporter=list
   - `release/v1.6.5/` - Live-edge stability phase 3 (102 tests)
   - `release/v1.6.6/` - Playback stop + repeat/skip fixes (108 tests)
   - `release/v1.6.7/` - Current - Live-edge entry headroom fix (110 tests)
-- **Design Document**: `validation/production/docs/2025-07-04-no-agenda-time-machine-production-design.md`
+- **Design Document**: `validation/production/docs/` (archived design documentation)
 - **Testing Report**: `validation/TESTING.md`
 - **Code Review**: `validation/CODE_REVIEW.md` — v1.5.4 review, findings applied in v1.6.0
 - **Playwright Tests**: `test_validation/tests/` - feature2, feature6, feature8, feature9, feature10, bug3, feature13, feature14, slider-improvements, abort-error, code-review-xss specs (76 tests)

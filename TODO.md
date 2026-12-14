@@ -1,6 +1,6 @@
-# No Agenda Time Machine - TODO
+# VoidZero Community Radio DVR - TODO
 
-This file tracks feature requests and UI improvements for the No Agenda Time Machine project.
+This file tracks feature requests and UI improvements for the VoidZero Community Radio DVR project.
 
 ---
 
@@ -14,11 +14,11 @@ This file tracks feature requests and UI improvements for the No Agenda Time Mac
 | **4** | Prevent page zoom | Prevent page from zooming in/out when tapping quickly (e.g., pressing -1min twice). Player width should match window width | ✅ Complete (2026-07-11) |
 | **5** | Remove status text | Remove "paused"/"playing" text underneath the segment title | ✅ Complete (2026-07-11) |
 | **6** | Live button | Add a "Live" button that starts playing as close to live as possible when touched | ✅ Complete (2026-07-11) |
-| **7** | Update heading | Change heading from "No Agenda DVR" to "No Agenda Time Machine" | ✅ Complete (2026-07-11) |
+| **7** | Update heading | Rename the product heading | ✅ Complete (2026-07-11) |
 | **8** | White button text/icons | Make text/icon color on buttons white, same as other white text | ✅ Complete (2026-07-11) |
 | **9** | Equal button sizes | Make skip forward and backward buttons the same size as the play/pause button | ✅ Complete (2026-07-11) |
 | **10** | Larger slider button | Make the slider button larger to support touch interaction on mobile devices | ✅ Complete (2026-07-11) |
-| **11** | Match CSS formatting | Match CSS formatting from https://noagenda.stream/#/livestream | ✅ Complete (2026-07-11) |
+| **11** | Match CSS formatting | Match CSS formatting from the stream site | ✅ Complete (2026-07-11) |
 | **12** | Remaining validation | Complete remaining test case validations (currently 12/16 pending) | ✅ Complete (2026-07-11) |
 
 ---
@@ -38,7 +38,7 @@ This file tracks feature requests and UI improvements for the No Agenda Time Mac
 | # | Task | Description | Status |
 |---|------|-------------|--------|
 | **S1** | Consolidate index.html copies | Reduce 3 live copies (validation/, validation/production/, test_validation/) to 1 canonical + symlink. All live copies were identical. | ✅ Complete (2026-07-12) |
-| **S2** | Consolidate Python/start.sh | Remove validation/noAgendaTimeMachine.py and validation/start.sh — canonical is validation/production/audio/recorderd.py and start.sh | ✅ Complete (2026-07-12) |
+| **S2** | Consolidate Python/start.sh | Remove legacy duplicate recorder/launcher copies — canonical is validation/production/audio/ | ✅ Complete (2026-07-12) |
 
 ### Validation Tasks (Extended Playback & Navigation Stress)
 
